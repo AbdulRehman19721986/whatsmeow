@@ -56,15 +56,40 @@ type phoneLinkingCache struct {
 	pairingRef  string
 }
 
+func normalizeREDXPairingCode(code string) (string, error) {
+	if strings.TrimSpace(code) == "" {
+		code = "REDXMINI"
+	}
+	code = strings.ToUpper(strings.TrimSpace(code))
+	if len(code) != 8 {
+		return "", fmt.Errorf("pairing code must be exactly 8 ASCII letters or numbers")
+	}
+	for i := 0; i < len(code); i++ {
+		ch := code[i]
+		if !((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) {
+			return "", fmt.Errorf("pairing code must be exactly 8 ASCII letters or numbers")
+		}
+	}
+	return code, nil
+}
+
 func generateCompanionEphemeralKey() (ephemeralKeyPair *keys.KeyPair, ephemeralKey []byte, encodedLinkingCode string) {
+	return generateCompanionEphemeralKeyWithCode("")
+}
+
+func generateCompanionEphemeralKeyWithCode(customCode string) (ephemeralKeyPair *keys.KeyPair, ephemeralKey []byte, encodedLinkingCode string) {
 	ephemeralKeyPair = keys.NewKeyPair()
 	salt := random.Bytes(32)
 	iv := random.Bytes(16)
-	linkingCode := random.Bytes(5)
-	encodedLinkingCode = linkingBase32.EncodeToString(linkingCode)
+	if customCode == "" {
+		encodedLinkingCode = linkingBase32.EncodeToString(random.Bytes(5))
+	} else {
+		encodedLinkingCode = customCode
+	}
 	linkCodeKey := pbkdf2.Key([]byte(encodedLinkingCode), salt, 2<<16, 32, sha256.New)
 	linkCipherBlock, _ := aes.NewCipher(linkCodeKey)
-	encryptedPubkey := ephemeralKeyPair.Pub[:]
+	// Encrypt a copy: the key pair's public key must remain intact for later protocol steps.
+	encryptedPubkey := append([]byte(nil), ephemeralKeyPair.Pub[:]...)
 	cipher.NewCTR(linkCipherBlock, iv).XORKeyStream(encryptedPubkey, encryptedPubkey)
 	ephemeralKey = make([]byte, 80)
 	copy(ephemeralKey[0:32], salt)
@@ -89,11 +114,27 @@ func generateCompanionEphemeralKey() (ephemeralKeyPair *keys.KeyPair, ephemeralK
 // (the server will validate it and return 400 if it's wrong).
 //
 // See https://faq.whatsapp.com/1324084875126592 for more info
+// PairPhoneWithCode generates a phone-linking code using REDX's custom-code handshake.
+// An empty customCode uses REDXMINI. Codes are trimmed, uppercased, and must contain
+// exactly eight ASCII letters or digits.
+func (cli *Client) PairPhoneWithCode(ctx context.Context, phone, customCode string, showPushNotification bool, clientType PairClientType, clientDisplayName string) (string, error) {
+	normalizedCode, err := normalizeREDXPairingCode(customCode)
+	if err != nil {
+		return "", err
+	}
+	return cli.pairPhone(ctx, phone, showPushNotification, clientType, clientDisplayName, normalizedCode)
+}
+
+// PairPhone retains whatsmeow's original randomly generated pairing-code behavior.
 func (cli *Client) PairPhone(ctx context.Context, phone string, showPushNotification bool, clientType PairClientType, clientDisplayName string) (string, error) {
+	return cli.pairPhone(ctx, phone, showPushNotification, clientType, clientDisplayName, "")
+}
+
+func (cli *Client) pairPhone(ctx context.Context, phone string, showPushNotification bool, clientType PairClientType, clientDisplayName, customCode string) (string, error) {
 	if cli == nil {
 		return "", ErrClientIsNil
 	}
-	ephemeralKeyPair, ephemeralKey, encodedLinkingCode := generateCompanionEphemeralKey()
+	ephemeralKeyPair, ephemeralKey, encodedLinkingCode := generateCompanionEphemeralKeyWithCode(customCode)
 	phone = notNumbers.ReplaceAllString(phone, "")
 	if len(phone) <= 6 {
 		return "", ErrPhoneNumberTooShort
