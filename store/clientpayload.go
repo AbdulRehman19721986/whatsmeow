@@ -101,32 +101,31 @@ func SetWAVersion(version WAVersionContainer) {
 
 var BaseClientPayload = &waWa6.ClientPayload{
 	UserAgent: &waWa6.ClientPayload_UserAgent{
-		Platform:       waWa6.ClientPayload_UserAgent_WEB.Enum(),
+		Platform:       waWa6.ClientPayload_UserAgent_ANDROID.Enum(),
 		ReleaseChannel: waWa6.ClientPayload_UserAgent_RELEASE.Enum(),
 		AppVersion:     waVersion.ProtoAppVersion(),
 		Mcc:            new("000"),
 		Mnc:            new("000"),
-		OsVersion:      new("0.1"),
+		OsVersion:      new("14.4.1"),
 		Manufacturer:   new(""),
-		Device:         new("Desktop"),
-		OsBuildNumber:  new("0.1"),
+		Device:         new("Mac"),
+		OsBuildNumber:  new("23E224"),
 
 		LocaleLanguageIso6391:       new("en"),
 		LocaleCountryIso31661Alpha2: new("US"),
 	},
-	WebInfo: &waWa6.ClientPayload_WebInfo{
-		WebSubPlatform: waWa6.ClientPayload_WebInfo_WEB_BROWSER.Enum(),
-	},
+	// Android phone companion profile is required for WhatsApp View Once fanout.
+	WebInfo: nil,
 	ConnectType:   waWa6.ClientPayload_WIFI_UNKNOWN.Enum(),
 	ConnectReason: waWa6.ClientPayload_USER_ACTIVATED.Enum(),
 }
 
 var DeviceProps = &waCompanionReg.DeviceProps{
-	Os: new("whatsmeow"),
+	Os: new("Chrome"),
 	Version: &waCompanionReg.DeviceProps_AppVersion{
-		Primary:   proto.Uint32(0),
-		Secondary: proto.Uint32(1),
-		Tertiary:  proto.Uint32(0),
+		Primary:   proto.Uint32(10),
+		Secondary: proto.Uint32(15),
+		Tertiary:  proto.Uint32(7),
 	},
 	HistorySyncConfig: &waCompanionReg.DeviceProps_HistorySyncConfig{
 		FullSyncDaysLimit:                        nil,
@@ -134,7 +133,7 @@ var DeviceProps = &waCompanionReg.DeviceProps{
 		StorageQuotaMb:                           proto.Uint32(10240),
 		InlineInitialPayloadInE2EeMsg:            new(true),
 		RecentSyncDaysLimit:                      nil,
-		SupportCallLogHistory:                    new(true),
+		SupportCallLogHistory:                    new(false),
 		SupportBotUserAgentChatHistory:           new(true),
 		SupportCagReactionsAndPolls:              new(true),
 		SupportBizHostedMsg:                      new(true),
@@ -143,7 +142,7 @@ var DeviceProps = &waCompanionReg.DeviceProps{
 		SupportFbidBotChatHistory:                new(true),
 		SupportAddOnHistorySyncMigration:         nil,
 		SupportMessageAssociation:                new(true),
-		SupportGroupHistory:                      new(true),
+		SupportGroupHistory:                      new(false),
 		OnDemandReady:                            nil,
 		SupportGuestChat:                         nil,
 		CompleteOnDemandReady:                    nil,
@@ -152,7 +151,7 @@ var DeviceProps = &waCompanionReg.DeviceProps{
 		SupportManusHistory:                      new(true),
 		SupportHatchHistory:                      new(true),
 	},
-	PlatformType:    waCompanionReg.DeviceProps_UNKNOWN.Enum(),
+	PlatformType:    waCompanionReg.DeviceProps_ANDROID_PHONE.Enum(),
 	RequireFullSync: new(false),
 }
 
