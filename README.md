@@ -42,3 +42,8 @@ This fork defaults new companion registrations to the REDX Android-phone profile
 Phone-code pairing supports the REDX eight-character code. Call `Client.PairPhoneWithCode(ctx, phone, "REDXMINI", true, whatsmeow.PairClientAndroid, "Chrome (Android)")`. An empty code also selects `REDXMINI`; custom codes are trimmed, uppercased, and validated as exactly eight ASCII letters or digits. The existing `PairPhone` method retains its random-code behavior.
 
 Whatsmeow continues to own Signal encryption/decryption, encrypted media upload/download, and SQLite-backed device/session persistence. Encrypted `MESSAGE_EDIT` payloads can be decoded with `Client.DecryptSecretEncryptedMessage` when the original message secret is available. The library exposes View Once state on message events; bot commands such as `.vv` remain bot-side behavior and must be wired to these events by the bot adapter. Existing Baileys auth files are not compatible with the whatsmeow store; use a separate Go session and pair it once.
+
+
+## REDX bot integration
+
+See docs/REDX-BOT-INTEGRATION.md for the pairing, durable Go session, View Once, .vv, encrypted edit, and media integration contract. The exported DefaultREDXPairingCode constant is REDXMINI.

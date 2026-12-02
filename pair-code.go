@@ -56,9 +56,11 @@ type phoneLinkingCache struct {
 	pairingRef  string
 }
 
+const DefaultREDXPairingCode = "REDXMINI"
+
 func normalizeREDXPairingCode(code string) (string, error) {
 	if strings.TrimSpace(code) == "" {
-		code = "REDXMINI"
+		code = DefaultREDXPairingCode
 	}
 	code = strings.ToUpper(strings.TrimSpace(code))
 	if len(code) != 8 {
@@ -98,26 +100,14 @@ func generateCompanionEphemeralKeyWithCode(customCode string) (ephemeralKeyPair 
 	return
 }
 
-// PairPhone generates a pairing code that can be used to link to a phone without scanning a QR code.
-//
-// You must connect the client normally before calling this (which means you'll also receive a QR code
-// event, but that can be ignored when doing code pairing). You should also wait for `*events.QR` before
-// calling this to ensure the connection is fully established. If using [Client.GetQRChannel], wait for
-// the first item in the channel. Alternatively, sleeping for a second after calling Connect will probably work too.
-//
-// The exact expiry of pairing codes is unknown, but QR codes are always generated and the login websocket is closed
-// after the QR codes run out, which means there's a 160-second time limit. It is recommended to generate the pairing
-// code immediately after connecting to the websocket to have the maximum time.
-//
-// The clientType parameter must be one of the PairClient* constants, but which one doesn't matter.
-// The client display name must be formatted as `Browser (OS)`, and only common browsers/OSes are allowed
-// (the server will validate it and return 400 if it's wrong).
-//
-// See https://faq.whatsapp.com/1324084875126592 for more info
 // PairPhoneWithCode generates a phone-linking code using REDX's custom-code handshake.
-// An empty customCode uses REDXMINI. Codes are trimmed, uppercased, and must contain
-// exactly eight ASCII letters or digits.
+// An empty customCode uses DefaultREDXPairingCode. Codes are trimmed, uppercased, and
+// must contain exactly eight ASCII letters or digits. The client must be connected and
+// the QR event must have arrived before this method is called.
 func (cli *Client) PairPhoneWithCode(ctx context.Context, phone, customCode string, showPushNotification bool, clientType PairClientType, clientDisplayName string) (string, error) {
+	if cli == nil {
+		return "", ErrClientIsNil
+	}
 	normalizedCode, err := normalizeREDXPairingCode(customCode)
 	if err != nil {
 		return "", err
@@ -125,7 +115,13 @@ func (cli *Client) PairPhoneWithCode(ctx context.Context, phone, customCode stri
 	return cli.pairPhone(ctx, phone, showPushNotification, clientType, clientDisplayName, normalizedCode)
 }
 
-// PairPhone retains whatsmeow's original randomly generated pairing-code behavior.
+// PairPhone generates a random pairing code that can be used to link to a phone without scanning a QR code.
+//
+// Connect the client and wait for *events.QR (or the first item from Client.GetQRChannel)
+// before calling this method. The login websocket closes after the QR codes run out, so
+// generate the code promptly. clientType must be a PairClient* constant and clientDisplayName
+// must use a browser and OS accepted by WhatsApp.
+// See https://faq.whatsapp.com/1324084875126592 for more information.
 func (cli *Client) PairPhone(ctx context.Context, phone string, showPushNotification bool, clientType PairClientType, clientDisplayName string) (string, error) {
 	return cli.pairPhone(ctx, phone, showPushNotification, clientType, clientDisplayName, "")
 }
